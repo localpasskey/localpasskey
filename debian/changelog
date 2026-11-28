@@ -1,3 +1,11 @@
+localpasskey (0.5.1) unstable; urgency=medium
+
+  * Allow a Linux user to sign in with an existing security key when a
+    configured site omits credential IDs. The approval dialog names the
+    exact relying party before the key can be used.
+
+ -- LocalPasskey Maintainers <maintainers@localpasskey.invalid>  Sat, 28 Nov 2026 09:19:04 +0000
+
 localpasskey (0.5.0) unstable; urgency=medium
 
   * Feature: counter-based (HOTP) authenticator codes. Paste an

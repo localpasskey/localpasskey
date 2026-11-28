@@ -319,6 +319,7 @@ class Authenticator:
         notifier=None,
         prompt_timeout: float = 120.0,
         pins=None,
+        discoverable_sites=None,
     ):
         """``resolver.resolve()`` returns the Requester behind the current
         request (or None); ``verifier.verify(requester, message, cancelled,
@@ -332,6 +333,7 @@ class Authenticator:
         self.verifier = verifier
         self.notifier = notifier
         self.prompt_timeout = prompt_timeout
+        self.discoverable_sites = discoverable_sites or {}
         self.pins = pins or PinManager(store)
         self._recent_notes = {}
         self._notes_lock = threading.Lock()
@@ -1047,7 +1049,11 @@ class Authenticator:
         ]
         discoverable_flow = not allow_list
         if discoverable_flow:
-            candidates = sorted((c for c in stored if c.discoverable), key=lambda c: -c.created)
+            include_security_keys = interactive and rp_id in self.discoverable_sites.get(requester.username, ())
+            candidates = sorted(
+                (c for c in stored if c.discoverable or (include_security_keys and c.user_id)),
+                key=lambda c: (c.discoverable, c.created), reverse=True,
+            )
         else:
             by_id = {c.id: c for c in stored}
             candidates = [by_id[i] for i in dict.fromkeys(allowed_ids) if i in by_id]
@@ -1079,7 +1085,8 @@ class Authenticator:
                 f"{len(candidates)} passkeys stored on this computer."
             )
         if interactive:
-            if not preverified:
+            # Opted-in security keys need a prompt naming this site, even after a device-selection touch.
+            if not preverified or (discoverable_flow and any(not c.discoverable for c in candidates)):
                 # Account names come from the site; problem notifications
                 # stay in the history, so they only name the site.
                 self._require_approval(
@@ -1135,7 +1142,7 @@ class Authenticator:
             0x02: auth_data,
             0x03: cose.sign(private_key, cred.alg, auth_data + client_data_hash),
         }
-        if cred.discoverable:
+        if cred.discoverable or discoverable_flow:
             user = {"id": cred.user_id}
             # Names are only revealed after user verification, for the
             # platform's account chooser.

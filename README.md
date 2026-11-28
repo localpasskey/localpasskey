@@ -98,14 +98,13 @@ localpasskey/
 sudo apt install debhelper dh-python python3-cryptography python3-gi python3-fido2 \
     python3-pyqt6 python3-qdarkstyle
 make deb                      # runs the test suite, then builds the package into dist/
-sudo apt install ./dist/localpasskey_0.5.0_all.deb
+sudo apt install ./dist/localpasskey_0.5.1_all.deb
 ```
 
 The one `localpasskey` package holds the service, the command-line tool, the
 Chrome/Chromium bridge and the window (`localpasskey-gui`), built with Qt 6 and
-the QDarkStyle theme that Electrum and Feather Wallet use. It replaces the
-separate `localpasskey-gui` package of earlier releases; upgrading removes that
-one.
+the QDarkStyle theme. Upgrading replaces the separate `localpasskey-gui`
+package from earlier releases.
 
 The package enables and starts `localpasskey.service`. Check it with:
 
@@ -426,6 +425,22 @@ a site asks for a passkey this computer doesn't have, and when no confirmation
 dialog can be shown. Set `activity_notifications = no` to keep only the problem
 notifications, or `notifications = no` to turn them all off. Restart the
 service after changes. Logs: `journalctl -u localpasskey`.
+
+Some sites register a **security key** and later ask for a passkey without
+supplying any credential IDs. To allow this sign-in for a Linux user, add a
+section like this to `/etc/localpasskey/localpasskeyd.conf` and restart
+`localpasskey.service`. Replace `alice` with the user's login name and use
+the exact site shown by `localpasskey list`.
+
+```ini
+[user alice]
+discoverable_sites = example.com
+```
+
+The setting applies to existing and future security keys for the listed
+sites. LocalPasskey asks for approval in a dialog naming the site before
+returning a credential. The keys keep their original IDs and stored type.
+Remove the site and restart the service to turn this off.
 
 ## Troubleshooting
 

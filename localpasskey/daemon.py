@@ -96,6 +96,7 @@ def run(config, state_dir, socket_path):
         notifier,
         config.prompt_timeout,
         pins=pins,
+        discoverable_sites=config.discoverable_sites,
     )
     transport = CtapHidTransport(device.send_input, authenticator, version)
     control = ControlServer(

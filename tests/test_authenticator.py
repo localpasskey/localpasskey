@@ -156,6 +156,23 @@ class WebAuthnFlowTests(FlowTestCase):
             self.sign_in(server, [registration.credential_data], allow_list=False)
         self.assertEqual(caught.exception.cause.code, CtapError.ERR.USER_ACTION_TIMEOUT)
 
+    def test_opted_in_site_can_find_old_and_new_security_keys(self):
+        server = site("example.com")
+        self.clients["example.com"] = Fido2Client(self.h.device, "https://accounts.example.com")
+        self.h.authenticator.prompt_timeout = 0.2
+        first = self.register(server, b"first", "alice", resident=None).credential_data
+        self.h.authenticator.discoverable_sites = {self.h.requester.username: {"example.com"}}
+        second = self.register(server, b"second", "bob", resident=None).credential_data
+
+        prompts = len(self.h.verifier.messages)
+        results = self.sign_in(server, [first, second], allow_list=False)
+        self.assertEqual([r.user_handle for r, _ in results], [b"second", b"first"])
+        self.assertTrue(all(r.authenticator_data.is_user_verified() for r, _ in results))
+        self.assertEqual(len(self.h.verifier.messages), prompts + 1)
+        [(response, _)] = self.sign_in(server, [first])
+        self.assertIsNone(response.user_handle)
+        self.assertFalse(any(c.discoverable for c in self.h.credentials()))
+
     def test_every_supported_algorithm(self):
         for alg in cose.SUPPORTED_ALGORITHMS:
             with self.subTest(alg=cose.ALGORITHM_NAMES[alg]):
@@ -362,6 +379,32 @@ class ProtocolTests(unittest.TestCase):
             self.ctap.get_assertion("example.com", os.urandom(32), [cred], options={"up": False})
         self.assertEqual(caught.exception.code, CtapError.ERR.NO_CREDENTIALS)
         self.ctap.get_assertion("example.com", os.urandom(32), [cred])
+
+    def test_security_key_discovery_is_scoped_and_requires_approval(self):
+        self.h.authenticator.prompt_timeout = 0.05
+        cred = self.descriptor(self.make(rk=False))
+        user = self.h.requester.username
+        self.h.authenticator.discoverable_sites = {user: {"example.com"}}
+        self.make(rp_id="make.me.blink")
+        self.h.verifier.verdict = Verdict.DENIED
+        with self.assertRaises(CtapError) as caught:
+            self.ctap.get_assertion("example.com", os.urandom(32))
+        self.assertEqual(caught.exception.code, CtapError.ERR.OPERATION_DENIED)
+        self.assertIn("sign in to example.com", self.h.verifier.messages[-1])
+        self.h.verifier.verdict = Verdict.APPROVED
+        for policy, rp, allow, options, expected in (
+            ({user: {"example.com"}}, "example.com", None, {"up": False}, CtapError.ERR.NO_CREDENTIALS),
+            ({user: {"accounts.example.com"}}, "example.com", None, {}, CtapError.ERR.USER_ACTION_TIMEOUT),
+            ({user: {"example.com"}}, "accounts.example.com", None, {}, CtapError.ERR.USER_ACTION_TIMEOUT),
+            ({user + "-other": {"example.com"}}, "example.com", None, {}, CtapError.ERR.USER_ACTION_TIMEOUT),
+            ({user: {"example.com"}}, "example.com", [dict(cred, id=b"unknown")], {}, CtapError.ERR.USER_ACTION_TIMEOUT),
+        ):
+            with self.subTest(rp=rp, policy=policy, options=options, allow=allow):
+                self.h.authenticator.discoverable_sites = policy
+                with self.assertRaises(CtapError) as caught:
+                    self.ctap.get_assertion(rp, os.urandom(32), allow, options=options)
+                self.assertEqual(caught.exception.code, expected)
+        self.assertIsNone(self.h.credentials()[0].last_used)
 
     def test_cred_protect_optional_with_list_hides_credentials_from_silent_discovery(self):
         cred = self.descriptor(self.make(extensions={"credProtect": 2}))

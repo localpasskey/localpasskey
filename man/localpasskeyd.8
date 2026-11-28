@@ -1,4 +1,4 @@
-.TH LOCALPASSKEYD 8 "October 2026" "localpasskey 0.5.0" "System Administration"
+.TH LOCALPASSKEYD 8 "November 2026" "localpasskey 0.5.1" "System Administration"
 .SH NAME
 localpasskeyd \- software FIDO2/WebAuthn authenticator that stores passkeys on this computer
 .SH SYNOPSIS
@@ -104,6 +104,14 @@ controls the ones shown when a passkey is saved, used, moved to the trash,
 permanently deleted, exported or imported, or an authenticator code is
 added, moved to the trash, permanently deleted, exported or imported, as opposed
 to those about declined, timed-out or failed requests.
+.PP
+In a section named
+.BR "[user LOGIN]" ,
+.B discoverable_sites
+accepts space-separated exact relying party IDs.
+For those sites, an interactive sign-in without credential IDs can use
+the named user's saved security keys after a dialog identifies the site.
+The default list is empty.
 .TP
 .I /var/lib/localpasskey/users/UID/credentials.json
 The passkeys of the user with that uid, including those in the trash.

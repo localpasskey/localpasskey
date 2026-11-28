@@ -119,15 +119,15 @@ class ParseTests(unittest.TestCase):
 
     def test_full_link(self):
         got = totp.parse(
-            "otpauth://totp/ACME%20Co:john.doe@email.com?secret=HXDMVJECJJWSRB3HWIZR4IFUGFTMXBOZ"
+            f"otpauth://totp/ACME%20Co:john.doe@example.org?secret={KEY}"
             "&issuer=ACME%20Co&algorithm=sha-256&digits=8&period=60"
         )
-        self.assertEqual((got["issuer"], got["account"]), ("ACME Co", "john.doe@email.com"))
+        self.assertEqual((got["issuer"], got["account"]), ("ACME Co", "john.doe@example.org"))
         self.assertEqual((got["algorithm"], got["digits"], got["period"]), ("SHA256", 8, 60))
 
     def test_encoded_colon_in_label_and_stripping(self):
-        got = totp.parse(f"otpauth://totp/Big%20Corp%3A%20alice%40bigco.com?secret={KEY}")
-        self.assertEqual((got["issuer"], got["account"]), ("Big Corp", "alice@bigco.com"))
+        got = totp.parse(f"otpauth://totp/Big%20Corp%3A%20alice%40example.net?secret={KEY}")
+        self.assertEqual((got["issuer"], got["account"]), ("Big Corp", "alice@example.net"))
 
     def test_percent_encoded_issuer_is_decoded_once(self):
         got = totp.parse(f"otpauth://totp/x?secret={KEY}&issuer=A%26B")
@@ -351,7 +351,7 @@ class SiteTests(unittest.TestCase):
         self.assertEqual(totp.site_from_issuer("a" * 300 + ".com"), "")
         # Only plain host names: a URL or an address is no website suggestion.
         self.assertEqual(totp.site_from_issuer("https://github.com"), "")
-        self.assertEqual(totp.site_from_issuer("octocat@github.com"), "")
+        self.assertEqual(totp.site_from_issuer("octocat@example.org"), "")
         self.assertEqual(totp.site_from_issuer("github.com."), "github.com")
 
     def test_normalize_site(self):
@@ -368,7 +368,7 @@ class SiteTests(unittest.TestCase):
         # Without a scheme, a path, port, query or user name still leaves the host.
         self.assertEqual(totp.normalize_site("github.com/login"), "github.com")
         self.assertEqual(totp.normalize_site("www.GitHub.com:443"), "www.github.com")
-        self.assertEqual(totp.normalize_site("me@github.com"), "github.com")
+        self.assertEqual(totp.normalize_site("me@example.org"), "example.org")
         self.assertEqual(totp.normalize_site("github.com?x=1"), "github.com")
         self.assertEqual(totp.normalize_site("www.github.com/"), "www.github.com")
         self.assertEqual(totp.normalize_site("My Bank/login"), "My Bank/login")

@@ -1,6 +1,6 @@
 """LocalPasskey's window: see, search and remove the passkeys on this computer.
 
-Qt 6 with QDarkStyle, the dark theme Electrum and Feather Wallet use.
+The window uses Qt 6 and the QDarkStyle theme.
 Everything goes through localpasskeyd's control socket, so the window only
 sees the current user's passkeys, and deleting one makes the service ask for
 the user's password first. Deleted passkeys wait in the trash view until they

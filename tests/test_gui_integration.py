@@ -905,7 +905,7 @@ class CodesTabTests(unittest.TestCase):
         self.assertEqual(self.app.clipboard().text(), "copied after pasting")
 
     def test_the_setup_key_and_the_copied_code_are_never_shown_as_text(self):
-        key = "QZ7XKW3MVB5TNRYJ2PLDH6GCFE4SAUOI"  # distinctive: any 12 characters of it would stand out
+        key = totp.encode_secret(bytes(range(20)))
         link = f"otpauth://totp/Leak%20Check:eve?secret={key}&issuer=leak.example&period=60&digits=8"
 
         def leaks(root, skip=()):

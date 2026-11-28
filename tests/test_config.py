@@ -17,6 +17,13 @@ class ConfigTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             self.assertEqual(load_config(str(Path(directory) / "missing")), Config())
 
+    def test_discovery_sites_belong_to_the_named_user(self):
+        config = self.load("[user Alice]\ndiscoverable_sites = example.com login.example.org\n")
+        self.assertEqual(config.discoverable_sites, {"Alice": {"example.com", "login.example.org"}})
+        for site in ("*.example.com", "https://example.com", ".example.com"):
+            with self.subTest(site=site), self.assertRaises(ValueError):
+                self.load(f"[user Alice]\ndiscoverable_sites = {site}\n")
+
     def test_overrides_parse_boolean_numeric_and_normalized_values(self):
         config = self.load("""[daemon]
 prompt_timeout = 5

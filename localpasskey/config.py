@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 import configparser
-from dataclasses import dataclass
+import re
+from dataclasses import dataclass, field
 
 DEFAULT_PATH = "/etc/localpasskey/localpasskeyd.conf"
 
@@ -17,6 +18,7 @@ class Config:
     device_name: str = "LocalPasskey Virtual FIDO2 Authenticator"
     vendor_id: int = 0x1209
     product_id: int = 0x4C50
+    discoverable_sites: dict[str, frozenset[str]] = field(default_factory=dict)
 
 
 def load_config(path: str = DEFAULT_PATH) -> Config:
@@ -36,6 +38,16 @@ def load_config(path: str = DEFAULT_PATH) -> Config:
         config.device_name = section.get("name", config.device_name).strip()
         config.vendor_id = int(section.get("vendor_id", str(config.vendor_id)), 0)
         config.product_id = int(section.get("product_id", str(config.product_id)), 0)
+    for section in parser.sections():
+        if section.startswith("user "):
+            username = section[5:].strip()
+            sites = parser.get(section, "discoverable_sites", raw=True, fallback="").split()
+            if not username or any(
+                len(site) > 253 or not re.fullmatch(r"[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*", site)
+                for site in sites
+            ):
+                raise ValueError("discoverable_sites needs a Linux username and exact site IDs")
+            config.discoverable_sites[username] = frozenset(sites)
     if not 5 <= config.prompt_timeout <= 600:
         raise ValueError("prompt_timeout must be between 5 and 600 seconds")
     if config.log_level not in ("debug", "info", "warning", "error"):

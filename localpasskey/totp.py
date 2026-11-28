@@ -346,7 +346,7 @@ def normalize_site(text: str) -> str:
     """The host of a typed website: "https://GitHub.com/login" -> "github.com".
 
     Without a scheme too: "github.com/login", "www.github.com:443" and
-    "me@github.com" give their host. Anything that is not a plain host name
+    "user@example.org" give their host. Anything that is not a plain host name
     comes back stripped but otherwise as typed, for the service to accept or refuse."""
     text = text.strip()
     try:
